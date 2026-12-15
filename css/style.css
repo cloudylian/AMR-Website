@@ -196,3 +196,33 @@ body:has(.selectbar:not([hidden])) .footer { padding-bottom: 72px; }
   .info > div { flex-direction: column; align-items: flex-start; gap: 2px; }
   .info dd { text-align: left; }
 }
+
+/* ===== Tracking: progres, penanda tujuan, dan mode teknis ===== */
+
+/* Bagian teknis (ROS) disembunyikan dari pengguna. Tim buka lewat tracking.html?debug=1 */
+body:not(.is-debug) .dev-only { display: none !important; }
+
+.progress { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 4px 0 16px; padding: 0; }
+.progress__step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: .85rem; font-weight: 600; color: #7a877f; }
+.progress__step::before { content: ""; position: absolute; top: 13px; right: 50%; width: 100%; height: 3px; background: var(--line); }
+.progress__step:first-child::before { display: none; }
+.progress__dot { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 3px solid var(--line); display: grid; place-items: center; }
+.progress__step.is-active, .progress__step.is-done { color: var(--forest); }
+.progress__step.is-active::before, .progress__step.is-done::before { background: var(--fresh); }
+.progress__step.is-active .progress__dot { background: var(--yellow); border-color: var(--yellow); box-shadow: 0 0 0 5px rgba(243,184,75,.3); }
+.progress__step.is-done .progress__dot { background: var(--fresh); border-color: var(--fresh); }
+.progress__step.is-done .progress__dot::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-1px, -1px); }
+
+/* Robot lebih menonjol dari rak, rak tujuan ditandai kuning */
+.robot-dot { background: var(--charcoal); color: #fff; border: 3px solid var(--yellow); width: 34px; height: 34px; font-size: .85rem; }
+.rack-unit .rack-label.is-target { background: var(--yellow); padding: 2px 10px; border-radius: 999px; }
+.rack-bar--target-left { box-shadow: -7px 0 0 var(--yellow); }
+.rack-bar--target-right { box-shadow: 7px 0 0 var(--yellow); }
+
+.map-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 12px 12px 4px; font-size: .875rem; }
+.map-legend li { display: flex; align-items: center; gap: 8px; }
+.map-legend__robot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--charcoal); color: #fff; border: 2px solid var(--yellow); font-size: .65rem; font-weight: 800; }
+.map-legend__target { width: 22px; height: 12px; border-radius: 999px; background: var(--yellow); }
+.map-note { padding: 4px 12px 8px; font-size: .875rem; opacity: .8; }
+
+@media (prefers-reduced-motion: reduce) { .robot-dot { transition: none !important; } }
