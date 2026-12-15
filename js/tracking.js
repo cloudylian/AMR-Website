@@ -1,17 +1,15 @@
+
 /* ==========================================
    TRACKING ROBOT - ROS 2 REAL-TIME
-   Pengguna hanya melihat status robot. Urusan ROS berjalan
-   otomatis di belakang layar. Tim bisa membuka panel teknis
-   lewat tracking.html?debug=1
+   Tanpa simulasi pergerakan
    ========================================== */
 
 (function () {
   "use strict";
 
-  function $(id) { return document.getElementById(id); }
-
-  var debug = /[?&]debug=1/.test(window.location.search);
-  if (debug) document.body.classList.add("is-debug");
+  function $(id) {
+    return document.getElementById(id);
+  }
 
   var req = AMR.store.get("request");
   var p = req && AMR.findProduct(req.productId);
@@ -19,222 +17,206 @@
   var empty = $("trackingEmpty");
   var box = $("trackingBox");
 
-  if (!p) { empty.hidden = false; return; }
+  // Periksa permintaan produk
+  if (!p) {
+    empty.hidden = false;
+    return;
+  }
+
   box.hidden = false;
 
-  var shelf = p.shelf;
+  // Tampilkan informasi produk
   $("trkProduct").textContent = p.name;
-  $("trkDest").textContent = "Rak " + shelf;
-  $("trkStepGo").textContent = "Menuju Rak " + shelf;
+  $("trkDest").textContent = "Rak " + p.shelf;
+  $("trkStatus").textContent = "Belum terhubung";
+  $("trkPos").textContent = "Menunggu data robot";
+  $("rosStatus").textContent = "Belum terhubung";
+  $("trkMessage").textContent =
+    "Hubungkan website dengan ROS 2 untuk melihat kondisi robot.";
 
   var connectBtn = $("connectRosBtn");
   var newBtn = $("newBtn");
   var robotDot = $("robotDot");
-  var layout = document.querySelector(".store-layout");
-  var steps = document.querySelectorAll("#trkSteps .progress__step");
 
   var ros = null;
   var poseTopic = null;
   var navTopic = null;
-  var retryTimer = null;
-  var connected = false;
   var poseReceived = false;
   var navState = null;
-  var markerLive = false;   // true jika marker mengikuti posisi nyata (peta sudah dikalibrasi)
-  var arrived = false;
 
-  /* ---------- Tandai rak tujuan di denah ---------- */
-  var targetLabel = null;
-  Array.prototype.forEach.call(document.querySelectorAll(".rack-label"), function (l) {
-    if (l.textContent.trim() === shelf) targetLabel = l;
-  });
-  if (targetLabel) {
-    targetLabel.classList.add("is-target");
-    var bar = targetLabel.parentElement.querySelector(".rack-bar");
-    if (bar) bar.classList.add(targetLabel.classList.contains("label-left") ? "rack-bar--target-left" : "rack-bar--target-right");
-  } else {
-    var note = $("mapNote");
-    note.textContent = "Rak " + shelf + " belum digambar di denah. Robot tetap akan menuju lokasinya.";
-    note.hidden = false;
-  }
-
-  /* ---------- Status yang dilihat pengguna ---------- */
-  var NAV_TEXT = {
-    1: { status: "Tujuan diterima", message: "Robot menerima tujuan ke Rak " + shelf + " dan segera bergerak.", step: 1 },
-    2: { status: "Robot menuju Rak " + shelf, message: "Robot sedang bergerak. Ikuti robot menuju lokasi produkmu.", step: 1 },
-    3: { status: "Membatalkan", message: "Perjalanan robot sedang dibatalkan.", step: 1 },
-    4: { status: "Robot sudah sampai", message: "Robot tiba di Rak " + shelf + ". Produkmu ada di sekitar sini.", step: 2, done: true },
-    5: { status: "Dibatalkan", message: "Perjalanan robot dibatalkan.", step: 1, warn: true },
-    6: { status: "Gagal mencapai tujuan", message: "Robot belum bisa sampai ke tujuan. Silakan hubungi petugas toko.", step: 1, warn: true }
-  };
-
-  function setSteps(active, allDone) {
-    Array.prototype.forEach.call(steps, function (li, i) {
-      li.classList.toggle("is-done", allDone ? i <= active : i < active);
-      li.classList.toggle("is-active", !allDone && i === active);
-    });
-  }
-
-  function setBadge(text, warn) {
-    var b = $("trkStatus");
-    b.textContent = text;
-    b.classList.toggle("badge--yellow", !!warn);
-    b.classList.toggle("badge--green", !warn);
+  // Posisi robot tidak ditampilkan pada denah
+  // sebelum koordinat peta dikalibrasi.
+  if (robotDot) {
+    robotDot.style.display = "none";
   }
 
   function updateStatus() {
-    var wasArrived = arrived;
-    arrived = !!(navState && navState.done);
-
     if (navState) {
-      setBadge(navState.status, navState.warn);
+      $("trkStatus").textContent = navState.status;
       $("trkMessage").textContent = navState.message;
-      setSteps(navState.step, navState.done);
-    } else if (connected && poseReceived) {
-      setBadge("Robot siap", false);
-      $("trkMessage").textContent = "Robot aktif dan menunggu giliran bergerak.";
-      setSteps(0, false);
-    } else if (connected) {
-      setBadge("Menunggu robot", false);
-      $("trkMessage").textContent = "Robot sedang bersiap.";
-      setSteps(0, false);
-    } else {
-      setBadge("Menunggu robot", false);
-      $("trkMessage").textContent = "Menyambungkan ke robot. Halaman ini akan terus mencoba otomatis.";
-      setSteps(0, false);
+      return;
     }
 
-    // Peta belum dikalibrasi: saat Nav2 bilang sudah sampai, tempatkan robot di rak tujuan
-    if (arrived && !markerLive) placeAtTarget();
-    if (wasArrived && !arrived && !markerLive) resetMarker();
+    if (poseReceived) {
+      $("trkStatus").textContent = "Robot aktif";
+      $("trkMessage").textContent =
+        "Koneksi ROS aktif. Data posisi robot diterima.";
+    } else {
+      $("trkStatus").textContent = "Menunggu data posisi";
+      $("trkMessage").textContent =
+        "ROS terhubung. Menunggu data lokalisasi robot.";
+    }
   }
 
-  /* ---------- Marker robot di denah ---------- */
-  function resetMarker() {
-    robotDot.style.left = "";
-    robotDot.style.top = "";
-    robotDot.style.bottom = "";
-    robotDot.style.transform = "";
-  }
-
-  function placeAtTarget() {
-    if (!targetLabel || !layout) return;
-    var lr = layout.getBoundingClientRect();
-    var r = targetLabel.getBoundingClientRect();
-    var x = targetLabel.classList.contains("label-left") ? r.left - 24 : r.right + 24;
-    var cx = Math.max(18, Math.min(lr.width - 18, x - lr.left));
-    var cy = r.top + r.height / 2 - lr.top;
-    robotDot.style.left = cx + "px";
-    robotDot.style.top = cy + "px";
-    robotDot.style.bottom = "auto";
-    robotDot.style.transform = "translate(-50%, -50%)";
-  }
-  window.addEventListener("resize", function () { if (arrived && !markerLive) placeAtTarget(); });
-
-  // Ikuti posisi nyata jika batas koordinat denah sudah dikalibrasi (js/config.js: mapBounds).
+  // Opsional: tampilkan posisi robot pada denah
+  // jika batas koordinat denah sudah dikalibrasi.
   function updateRobotMarker(x, y) {
     var bounds = AMR_CONFIG.mapBounds;
+
     if (!robotDot || !bounds) return;
 
-    var values = [bounds.minX, bounds.maxX, bounds.minY, bounds.maxY];
-    if (!values.every(Number.isFinite)) return;
-    if (bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY) return;
+    var values = [
+      bounds.minX, bounds.maxX,
+      bounds.minY, bounds.maxY
+    ];
 
-    var left = ((x - bounds.minX) / (bounds.maxX - bounds.minX)) * 100;
-    var top = (1 - (y - bounds.minY) / (bounds.maxY - bounds.minY)) * 100;
+    if (!values.every(Number.isFinite)) return;
+
+    if (
+      bounds.maxX <= bounds.minX ||
+      bounds.maxY <= bounds.minY
+    ) return;
+
+    var left =
+      ((x - bounds.minX) /
+      (bounds.maxX - bounds.minX)) * 100;
+
+    var top =
+      (1 - (y - bounds.minY) /
+      (bounds.maxY - bounds.minY)) * 100;
+
     left = Math.max(0, Math.min(100, left));
     top = Math.max(0, Math.min(100, top));
 
-    markerLive = true;
+    robotDot.style.display = "grid";
     robotDot.style.left = left + "%";
     robotDot.style.top = top + "%";
     robotDot.style.bottom = "auto";
     robotDot.style.transform = "translate(-50%, -50%)";
   }
 
-  /* ---------- Sambungan ke ROS 2 (otomatis, di belakang layar) ---------- */
-  function devStatus(text) { $("rosStatus").textContent = text; }
-
-  function scheduleRetry() {
-    if (retryTimer) return;
-    retryTimer = setTimeout(function () { retryTimer = null; connectROS(); }, 5000);
-  }
-
+  // Hubungkan ke ROS 2
   function connectROS() {
-    if (ros) return;
+    if (ros) {
+      return;
+    }
 
     if (typeof ROSLIB === "undefined") {
-      console.warn("ROSLIB belum dimuat. Periksa tracking.html.");
-      devStatus("ROSLIB tidak tersedia");
-      updateStatus();
-      scheduleRetry();
+      $("rosStatus").textContent = "ROSLIB tidak tersedia";
+      $("trkStatus").textContent = "Gagal koneksi";
+      $("trkMessage").textContent =
+        "Library ROSLIB belum dimuat. Periksa tracking.html.";
       return;
     }
 
     if (!AMR_CONFIG.rosbridgeUrl) {
-      console.warn("rosbridgeUrl belum diisi di js/config.js");
-      devStatus("URL belum diatur");
-      updateStatus();
+      $("rosStatus").textContent = "URL belum diatur";
+      $("trkStatus").textContent = "Belum terhubung";
+      $("trkMessage").textContent =
+        "Isi rosbridgeUrl pada js/config.js terlebih dahulu.";
       return;
     }
 
     connectBtn.disabled = true;
     connectBtn.textContent = "Menghubungkan...";
-    devStatus("Menghubungkan...");
 
-    var conn;
-    try {
-      conn = new ROSLIB.Ros({ url: AMR_CONFIG.rosbridgeUrl });
-    } catch (err) {
-      // Contoh: halaman https tidak boleh membuka ws:// (mixed content)
-      console.error("Gagal membuat koneksi ROS:", err);
-      devStatus("Diblokir browser: " + (err && err.message ? err.message : err));
-      connectBtn.disabled = false;
-      connectBtn.textContent = "Coba Hubungkan Lagi";
-      updateStatus();
-      scheduleRetry();
-      return;
-    }
-    ros = conn;
+    $("rosStatus").textContent = "Menghubungkan...";
+    $("trkStatus").textContent = "Connecting";
 
-    conn.on("connection", function () {
-      if (ros !== conn) return;
-      connected = true;
-      devStatus("Terhubung");
+    ros = new ROSLIB.Ros({
+      url: AMR_CONFIG.rosbridgeUrl
+    });
+
+    // Koneksi berhasil
+    ros.on("connection", function () {
+      $("rosStatus").textContent = "Terhubung";
       connectBtn.textContent = "ROS Terhubung";
 
+      // Subscribe posisi robot dari AMCL
       poseTopic = new ROSLIB.Topic({
-        ros: conn,
+        ros: ros,
         name: AMR_CONFIG.poseTopic || "/amcl_pose",
-        messageType: "geometry_msgs/msg/PoseWithCovarianceStamped"
+        messageType:
+          "geometry_msgs/msg/PoseWithCovarianceStamped"
       });
 
       poseTopic.subscribe(function (msg) {
         var pose = msg.pose.pose;
+
         var x = pose.position.x;
         var y = pose.position.y;
 
         poseReceived = true;
-        $("trkPos").textContent = "X: " + x.toFixed(2) + " m | Y: " + y.toFixed(2) + " m";
+
+        $("trkPos").textContent =
+          "X: " + x.toFixed(2) +
+          " m | Y: " + y.toFixed(2) + " m";
+
         updateRobotMarker(x, y);
         updateStatus();
       });
 
-      var statusTopicName = AMR_CONFIG.navStatusTopic || "/navigate_to_pose/_action/status";
+      // Subscribe status navigasi Nav2
+      var statusTopicName =
+        AMR_CONFIG.navStatusTopic ||
+        "/navigate_to_pose/_action/status";
 
       if (statusTopicName !== false) {
         navTopic = new ROSLIB.Topic({
-          ros: conn,
+          ros: ros,
           name: statusTopicName,
           messageType: "action_msgs/msg/GoalStatusArray"
         });
 
         navTopic.subscribe(function (msg) {
-          if (!msg.status_list || msg.status_list.length === 0) return;
+          if (!msg.status_list || msg.status_list.length === 0) {
+            return;
+          }
 
-          var latest = msg.status_list[msg.status_list.length - 1];
-          if (NAV_TEXT[latest.status]) {
-            navState = NAV_TEXT[latest.status];
+          var latest =
+            msg.status_list[msg.status_list.length - 1];
+
+          var status = latest.status;
+
+          var statusMap = {
+            1: {
+              status: "Goal diterima",
+              message: "Nav2 menerima titik tujuan."
+            },
+            2: {
+              status: "Navigasi berjalan",
+              message: "Robot sedang bergerak menuju tujuan."
+            },
+            3: {
+              status: "Membatalkan navigasi",
+              message: "Permintaan pembatalan navigasi diterima."
+            },
+            4: {
+              status: "Tujuan tercapai",
+              message: "Robot berhasil mencapai tujuan."
+            },
+            5: {
+              status: "Navigasi dibatalkan",
+              message: "Navigasi dibatalkan."
+            },
+            6: {
+              status: "Navigasi gagal",
+              message: "Robot gagal mencapai tujuan."
+            }
+          };
+
+          if (statusMap[status]) {
+            navState = statusMap[status];
             updateStatus();
           }
         });
@@ -243,32 +225,44 @@
       updateStatus();
     });
 
-    conn.on("error", function (error) {
-      if (ros !== conn) return;
+    // Koneksi gagal
+    ros.on("error", function (error) {
+      $("rosStatus").textContent = "Error koneksi";
+      $("trkStatus").textContent = "Koneksi gagal";
+      $("trkMessage").textContent =
+        "Tidak dapat berkomunikasi dengan rosbridge.";
+
       console.error("ROS error:", error);
-      devStatus("Error koneksi");
+
+      connectBtn.disabled = false;
+      connectBtn.textContent = "Coba Hubungkan Lagi";
+      ros = null;
     });
 
-    conn.on("close", function () {
-      if (ros !== conn) return;
-      devStatus("Terputus");
+    // Koneksi terputus
+    ros.on("close", function () {
+      $("rosStatus").textContent = "Terputus";
+      $("trkStatus").textContent = "Disconnected";
+      $("trkMessage").textContent =
+        "Koneksi ROS terputus. Silakan hubungkan kembali.";
+
       connectBtn.disabled = false;
       connectBtn.textContent = "Hubungkan ROS";
 
       ros = null;
-      connected = false;
       poseReceived = false;
       navState = null;
-      updateStatus();
-      scheduleRetry();
     });
   }
 
+  // Tombol koneksi ROS
   connectBtn.addEventListener("click", connectROS);
 
+  // Tombol kembali belanja
   newBtn.addEventListener("click", function () {
-    if (retryTimer) clearTimeout(retryTimer);
-    if (ros) ros.close();
+    if (ros) {
+      ros.close();
+    }
 
     AMR.store.remove("request");
     AMR.store.remove("selected");
@@ -276,6 +270,4 @@
     window.location.href = "shop.html";
   });
 
-  updateStatus();
-  connectROS();   // otomatis, pengguna tidak perlu menekan apa pun
 })();
