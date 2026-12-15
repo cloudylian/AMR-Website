@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Belanja Lebih Mudah, Bersama Robot Pintar - AMR Shop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body data-page="home">
+  <!-- Navbar disisipkan otomatis oleh js/app.js agar sama di semua halaman -->
+  <div id="siteHeader"></div>
+  <main>
+    <section class="hero" id="hero">
+      <div class="container hero__inner">
+        <div class="hero__text">
+          <h1 class="hero__title" id="heroTitle">Belanja Lebih Mudah, Bersama Robot Pintar!</h1>
+          <p class="hero__desc" id="heroDesc">Temukan produk pilihanmu dan nikmati pengalaman belanja yang lebih praktis dengan bantuan robot asisten belanja.</p>
+          <div class="hero__buttons" id="heroButtons">
+            <a href="#cara-kerja" class="btn btn--primary btn--lg" data-scroll>Mulai Belanja</a>
+            <a href="#produk" class="btn btn--outline btn--lg" data-scroll>Lihat Produk</a>
+          </div>
+        </div>
+        <div class="hero__visual" id="heroVisual">
+          <!-- assets/images/icon_amr.png -->
+          <img src="assets/images/icon_amr.png" alt="Robot AMR asisten belanja membawa keranjang berisi buah, sayur, dan minuman" width="520" height="440">
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--mint" id="cara-kerja">
+      <div class="container">
+        <h2 class="split-title">Bagaimana Cara Kerjanya?</h2>
+        <p class="section__desc">Belanja jadi lebih mudah hanya dengan 3 langkah sederhana.</p>
+        <ol class="steps">
+          <li class="step">
+            <div class="step__icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+            <span class="badge badge--yellow">Langkah 1</span>
+            <h3>Pilih Produkmu</h3>
+            <p>Buka halaman Shop, lalu pilih produk yang kamu cari.</p>
+          </li>
+          <li class="step">
+            <div class="step__icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8z"/></svg></div>
+            <span class="badge badge--yellow">Langkah 2</span>
+            <h3>Robot Mulai Bergerak</h3>
+            <p>Setelah permintaanmu dikonfirmasi, robot menerima tujuan dan bergerak otomatis menuju lokasi produk.</p>
+          </li>
+          <li class="step">
+            <div class="step__icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+            <span class="badge badge--yellow">Langkah 3</span>
+            <h3>Ikuti Robotnya</h3>
+            <p>Ikuti robot menuju lokasi produk yang kamu pilih dan temukan barang dengan mudah.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="produk">
+      <div class="container">
+        <h2 class="split-title">Produk Populer</h2>
+        <p class="section__desc">Beberapa produk yang banyak diminati.</p>
+        <div class="products" id="popularProducts"></div>
+        <div class="section__action"><a href="shop.html" class="btn btn--primary btn--lg">Lihat Semua Produk</a></div>
+      </div>
+    </section>
+  </main>
+  <div class="selectbar" id="selectBar" hidden>
+    <div class="container selectbar__inner">
+      <p>Produk dipilih: <strong id="selectedName"></strong></p>
+      <a href="confirmation.html" class="btn btn--light">Lanjutkan</a>
+    </div>
+  </div>
+  <div id="siteFooter"></div>
+  <script src="js/config.js?v=3"></script>
+  <script src="js/products.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+  <script src="js/landing.js?v=3"></script>
+</body>
+</html>

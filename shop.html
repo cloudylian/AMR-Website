@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop - AMR Shop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body data-page="shop">
+  <!-- Navbar disisipkan otomatis oleh js/app.js agar sama di semua halaman -->
+  <div id="siteHeader"></div>
+  <main class="page">
+    <div class="container">
+      <h1 class="page__title">Shop</h1>
+      <p class="page__desc">Pilih satu produk lalu robot akan mengantarmu ke lokasinya.</p>
+      <div class="toolbar">
+        <label class="search"><span class="sr-only">Cari produk atau lokasi</span><input type="search" id="searchInput" placeholder="Cari produk atau lokasi..."></label>
+        <div class="chips" id="categoryChips" role="group" aria-label="Kategori produk"></div>
+      </div>
+      <div class="products" id="productGrid" aria-live="polite"></div>
+    </div>
+  </main>
+  <div class="selectbar" id="selectBar" hidden>
+    <div class="container selectbar__inner">
+      <p>Produk dipilih: <strong id="selectedName"></strong></p>
+      <a href="confirmation.html" class="btn btn--light" id="continueBtn">Lanjutkan</a>
+    </div>
+  </div>
+  <div id="siteFooter"></div>
+  <script src="js/config.js?v=3"></script>
+  <script src="js/products.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
+  <script src="js/shop.js?v=3"></script>
+</body></html>
