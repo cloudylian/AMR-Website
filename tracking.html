@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tracking - AMR Shop</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css?v=4">
+
+  <style>
+    /* ===== DENAH SUPERMARKET ===== */
+
+    .card--map {
+      overflow: hidden;
+    }
+
+    .store-layout {
+      position: relative;
+      width: 100%;
+      min-height: 520px;
+      padding: 35px 15px 125px;
+      background: #ffffff;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    /* Susunan tiga rak */
+    .rack-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+      max-width: 680px;
+      height: 400px;
+      margin: 0 auto;
+    }
+
+    .rack-unit {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      --rack-width: clamp(32px, 7vw, 62px);
+    }
+
+    /* Balok rak */
+    .rack-bar {
+      width: var(--rack-width);
+      height: 100%;
+      background: #08783f;
+      border-radius: 16px;
+    }
+
+    /* Label sisi rak */
+    .rack-label {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #111111;
+      font-family: "Inter", sans-serif;
+      font-size: clamp(13px, 2.5vw, 20px);
+      font-weight: 800;
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    .label-left {
+      right: calc(50% + var(--rack-width) / 2 + 5px);
+    }
+
+    .label-right {
+      left: calc(50% + var(--rack-width) / 2 + 5px);
+    }
+
+    /* Robot */
+    .robot-dot {
+      position: absolute;
+      left: 8%;
+      bottom: 75px;
+      z-index: 3;
+    }
+
+    /* Entrance */
+    .entrance-label {
+      position: absolute;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: #111111;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* Kasir */
+    .cashier-block {
+      position: absolute;
+      right: 4%;
+      bottom: 35px;
+      width: 22%;
+      min-width: 90px;
+      height: 65px;
+      display: grid;
+      place-items: center;
+      background: #e5eae5;
+      border: 2px solid #cbd5cb;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #26352d;
+    }
+
+    /* ===== RESPONSIVE MOBILE ===== */
+
+    @media (max-width: 600px) {
+      .store-layout {
+        min-height: 440px;
+        padding: 25px 6px 115px;
+      }
+
+      .rack-row {
+        height: 320px;
+        gap: 4px;
+      }
+
+      .rack-unit {
+        --rack-width: 30px;
+      }
+
+      .rack-bar {
+        border-radius: 10px;
+      }
+
+      .rack-label {
+        font-size: 12px;
+      }
+
+      .label-left {
+        right: calc(50% + var(--rack-width) / 2 + 3px);
+      }
+
+      .label-right {
+        left: calc(50% + var(--rack-width) / 2 + 3px);
+      }
+
+      .robot-dot {
+        left: 5%;
+        bottom: 65px;
+      }
+
+      .entrance-label {
+        bottom: 18px;
+        font-size: 11px;
+        padding: 8px 12px;
+      }
+
+      .cashier-block {
+        right: 3%;
+        bottom: 28px;
+        width: 25%;
+        min-width: 75px;
+        height: 50px;
+        font-size: 10px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .rack-row {
+        gap: 2px;
+      }
+
+      .rack-unit {
+        --rack-width: 25px;
+      }
+
+      .rack-label {
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+
+<body data-page="tracking">
+
+  <div id="siteHeader"></div>
+
+  <main class="page">
+    <div class="container">
+
+      <h1 class="page__title">Tracking</h1>
+      <p class="page__desc">
+        Pantau status robot menuju lokasi produkmu.
+      </p>
+
+      <!-- Kondisi belum ada permintaan -->
+      <div id="trackingEmpty" class="card empty" hidden>
+        <p>
+          Belum ada permintaan. Pilih produk di Shop,
+          lalu konfirmasi untuk memulai.
+        </p>
+        <a href="shop.html" class="btn btn--primary">
+          Ke Shop
+        </a>
+      </div>
+
+      <!-- Tracking utama -->
+      <div id="trackingBox" hidden>
+
+        <div class="tracking">
+
+          <!-- INFORMASI ROBOT -->
+          <div class="card">
+
+            <dl class="info">
+
+              <div>
+                <dt>Produk dipilih</dt>
+                <dd id="trkProduct"></dd>
+              </div>
+
+              <div>
+                <dt>Tujuan</dt>
+                <dd id="trkDest"></dd>
+              </div>
+
+              <div>
+                <dt>Status robot</dt>
+                <dd>
+                  <span class="badge badge--green" id="trkStatus">
+                    Menunggu koneksi
+                  </span>
+                </dd>
+              </div>
+
+              <div>
+                <dt>Posisi robot</dt>
+                <dd id="trkPos">Belum tersedia</dd>
+              </div>
+
+              <div>
+                <dt>Koneksi ROS</dt>
+                <dd id="rosStatus">Belum terhubung</dd>
+              </div>
+
+            </dl>
+
+            <p id="trkMessage" class="message">
+              Halaman ini tidak memakai mode simulasi.
+            </p>
+
+            <div class="actions">
+
+              <button
+                class="btn btn--outline"
+                id="connectRosBtn"
+                type="button">
+                Hubungkan ROS
+              </button>
+
+              <button
+                class="btn btn--primary"
+                id="newBtn"
+                type="button">
+                Belanja lagi
+              </button>
+
+            </div>
+
+          </div>
+
+          <!-- DENAH SUPERMARKET -->
+          <div class="card card--map">
+
+            <div class="store-layout">
+
+              <div class="rack-row">
+
+                <!-- RAK A -->
+                <div class="rack-unit">
+                  <span class="rack-label label-left">A1</span>
+                  <div class="rack-bar"></div>
+                  <span class="rack-label label-right">A2</span>
+                </div>
+
+                <!-- RAK B -->
+                <div class="rack-unit">
+                  <span class="rack-label label-left">B1</span>
+                  <div class="rack-bar"></div>
+                  <span class="rack-label label-right">B2</span>
+                </div>
+
+                <!-- RAK C -->
+                <div class="rack-unit">
+                  <span class="rack-label label-left">C1</span>
+                  <div class="rack-bar"></div>
+                  <span class="rack-label label-right">C2</span>
+                </div>
+
+              </div>
+
+              <!-- INDIKATOR ROBOT -->
+              <div class="robot-dot" id="robotDot">
+                R
+              </div>
+
+              <!-- ENTRANCE -->
+              <div class="entrance-label">
+                ENTRANCE
+              </div>
+
+              <!-- CASHIER -->
+              <div class="cashier-block">
+                CASHIER
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="js/config.js?v=4"></script>
+  <script src="js/products.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
+
+<!-- Library komunikasi ROS -->
+  <script src="https://cdn.jsdelivr.net/npm/roslib/build/roslib.min.js"></script>
+
+<!-- Tracking robot -->
+  <script src="js/tracking.js?v=5"></script>
+
+</body>
+</html>
